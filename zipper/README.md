@@ -80,7 +80,7 @@ zipper [OPTIONS] [INPUT]
 ## Command Guide & Examples
 
 ### 1. Basic Usage (Automatic Naming)
-Compress the current directory into `<folder_name>.zip` in the current working directory:
+Compress the current directory into `<folder_name>.zip` in `~/Downloads/`:
 
 ```bash
 zipper
@@ -90,14 +90,14 @@ Compress a specific directory:
 
 ```bash
 zipper /path/to/my-project
-# Creates my-project.zip in current working directory
+# Creates my-project.zip in ~/Downloads/
 ```
 
 Compress a single file:
 
 ```bash
 zipper /path/to/file.txt
-# Creates file.txt.zip in current working directory
+# Creates file.txt.zip in ~/Downloads/
 ```
 
 ### 2. Tilde (`~`) Home Path Expansion

@@ -15,7 +15,7 @@ zipper [OPTIONS] [INPUT]
 
 - `-o, --output <OUTPUT>` (Optional):
   Output file path or destination directory.
-  - If omitted: Auto-names archive as `<target_name>.zip` in the current working directory.
+  - If omitted: Auto-names archive as `<target_name>.zip` in `~/Downloads/`.
   - If a directory is provided (e.g. `-o ~/Downloads` or ending with `/`): Saves `<target_name>.zip` into that destination directory (creates directory if missing).
   - If a file path is provided (e.g. `-o /tmp/custom.zip`): Saves archive directly to that path (creates parent directories if missing).
 
@@ -38,19 +38,19 @@ zipper [OPTIONS] [INPUT]
 ### 1. Compress Current Directory
 ```bash
 zipper
-# Creates <current_dir>.zip in the current working directory
+# Creates <current_dir>.zip in ~/Downloads/
 ```
 
 ### 2. Compress a Specific Directory or Repository
 ```bash
 zipper ~/src/my-web-app
-# Creates my-web-app.zip in the current working directory
+# Creates my-web-app.zip in ~/Downloads/
 ```
 
 ### 3. Compress a Single File
 ```bash
 zipper ~/documents/report.pdf
-# Creates report.pdf.zip in the current working directory
+# Creates report.pdf.zip in ~/Downloads/
 ```
 
 ### 4. Dynamic Destination Routing

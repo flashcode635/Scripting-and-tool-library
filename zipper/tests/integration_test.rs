@@ -34,14 +34,14 @@ fn test_integration_auto_naming_and_gitignore() {
     // Run zipper CLI pointing to repo_dir
     let binary = get_binary_path();
     let output = Command::new(&binary)
+        .env("HOME", temp_dir.path())
         .arg(&repo_dir)
         .output()
         .expect("Failed to execute zipper binary");
 
     assert!(output.status.success(), "Command failed: {:?}", String::from_utf8_lossy(&output.stderr));
 
-    // Expected zip path: current_dir/my_app.zip
-    let expected_zip = std::env::current_dir().unwrap().join("my_app.zip");
+    let expected_zip = temp_dir.path().join("Downloads/my_app.zip");
     assert!(expected_zip.exists(), "Expected archive does not exist: {}", expected_zip.display());
 
     // Inspect Zip contents
@@ -54,9 +54,6 @@ fn test_integration_auto_naming_and_gitignore() {
     assert!(!names.contains(&"secret.txt".to_string()));
     assert!(!names.contains(&".env.local".to_string()));
     assert!(!names.iter().any(|n| n.starts_with("target/")));
-
-    // Clean up created zip
-    let _ = fs::remove_file(expected_zip);
 }
 
 #[test]

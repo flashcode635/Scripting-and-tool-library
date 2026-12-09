@@ -16,7 +16,7 @@ struct Cli {
     #[arg(default_value = ".")]
     input: PathBuf,
 
-    /// Optional output zip path or destination directory
+    /// Output zip path or destination directory (default: ~/Downloads)
     #[arg(short, long)]
     output: Option<PathBuf>,
 
@@ -78,8 +78,12 @@ fn resolve_paths(input_raw: &Path, output_raw: Option<&Path>) -> Result<(PathBuf
 
     let output_path = match output_raw {
         None => {
-            let current_dir = std::env::current_dir().context("Failed to get current working directory")?;
-            current_dir.join(inferred_name)
+            let downloads = std::env::home_dir()
+                .context("Could not find the home directory for the default output. Specify -o.")?
+                .join("Downloads");
+            std::fs::create_dir_all(&downloads)
+                .with_context(|| format!("Failed to create destination directory: {}", downloads.display()))?;
+            downloads.join(inferred_name)
         }
         Some(out) => {
             let expanded_out = expand_tilde(out);

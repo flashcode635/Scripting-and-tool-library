@@ -10,7 +10,7 @@ Small collection of helper scripts for my day to day tasks.
 - `linux/mouse/start.sh` — Automate the start up commands for linux.
 - `office/script.js` — Used to bulk select check boxes in platforms like zoho marketing; operaitons ka kaam easily krne ke liye.
 - `NotesVault` — Simple Note taking app. Minimal, Browser based, works fine.
-- `Zipper` — High-performance Rust CLI tool to archive repositories, directories, and files while respecting `.gitignore` rules, preventing secret leaks (`.env*`), and optimizing I/O.
+- [Zipper](zipper/README.md) — Rust CLI for archiving files and directories. It respects `.gitignore` and skips `.env*` files by default.
 
 
 Usage examples (Linux `gitpush`):
@@ -26,6 +26,16 @@ Windows example:
 
 ```
 ./windows/gitpush/gitpush.sh "Add README" main
+```
+
+### Zipper usage
+
+By default, `zipper` saves the archive in `~/Downloads/` and names it after the source. Use `-o` to choose a different directory or a specific ZIP filename.
+
+```bash
+zipper .               # ~/Downloads/<current-folder>.zip
+zipper ~/proj/app      # ~/Downloads/app.zip
+zipper . -o ~/Desktop  # ~/Desktop/<current-folder>.zip
 ```
 
 ## Installation

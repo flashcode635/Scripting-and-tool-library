@@ -1,47 +1,60 @@
-# Intro / Overview
+# Scripting Library
 
-Small collection of helper scripts for my day to day tasks.
+A personal collection of tools for everyday development and desktop tasks. Each tool runs independently. Use the directory below to find the script and environment you need.
 
-## Usage and List of Scripts 
+## Tool directory
 
-- `linux/gitpush (updated)/gitpush.sh` — Feature-rich helper for Linux: commit, amend, reuse last message, optional pull before push, and controlled force pushes (`--force-with-lease`).
-- `windows/gitpush/gitpush.sh` — Minimal script for committing and pushing from the current repository on Windows; requires a commit message and branch.
-- `linux/mouse/mouse.sh` — Utility to unload and reload the `i2c_hid_acpi` kernel module (touchpad/mouse reset).
-- `linux/mouse/start.sh` — Automate the start up commands for linux.
-- `office/script.js` — Used to bulk select check boxes in platforms like zoho marketing; operaitons ka kaam easily krne ke liye.
-- `NotesVault` — Simple Note taking app. Minimal, Browser based, works fine.
-- [Zipper](zipper/README.md) — Rust CLI for archiving files and directories. It respects `.gitignore` and skips `.env*` files by default.
+| Tool | Environment | What it does |
+| --- | --- | --- |
+| [Git push helper for Linux](linux/gitpush%20%28updated%29/gitpush.sh) | Bash and Git | Stages changes, commits, and pushes to `origin`. Supports amending the last commit and pulling before a push. |
+| [Git push helper for Windows](windows/gitpush.sh) | Git Bash | Stages changes across the current repository, commits on the checked-out branch, and pushes the named local branch to `origin`. |
+| [Disk Detective](linux/disk_detective.py) | Linux desktop, Python 3, Tkinter | Lists installed packages and folders by size. Review the removal commands before confirming deletion. |
+| [Package maintenance](linux/start.sh) | Debian or Ubuntu, APT, sudo | Refreshes the package index, upgrades packages, and removes unused dependencies. The upgrade and removal steps use `-y`. |
+| [Touchpad reset](linux/mouse.sh) | Linux, sudo | Reloads the `i2c_hid_acpi` kernel module to recover an unresponsive touchpad or mouse that uses that driver. |
+| [Checkbox selector](office/script.js) | Browser developer console | Selects checkboxes on list pages such as Zoho Marketing. Replace the sample names with one name per line. Matching is case-insensitive and includes partial matches. |
+| [NotesVault](NotesVault/) | Web browser | Edits rich-text notes in a local folder, with a browser-storage fallback and ZIP export. |
+| [Zipper](zipper/README.md) | Rust and Cargo to build | Archives a file or directory as a ZIP. When archiving a repository, it respects `.gitignore` and skips `.env*` files by default. |
 
+## Usage examples
 
-Usage examples (Linux `gitpush`):
+Run these examples from the root of this repository.
 
-```
-gitpush "Fix typo"                 # commit and push to current branch
-gitpush "Feature X" master        # commit and push to master
-gitpush ""                        # reuse last commit message (amend + push)
-gitpush "Hotfix" -f               # force push (use carefully)
-```
+### Commit and push changes
 
-Windows example:
-
-```
-./windows/gitpush/gitpush.sh "Add README" main
-```
-
-### Zipper usage
-
-By default, `zipper` saves the archive in `~/Downloads/` and names it after the source. Use `-o` to choose a different directory or a specific ZIP filename.
+On Linux, inspect the available options before choosing a branch. The second command stages changes, commits them, and pushes to `main`. The `--main` flag keeps the helper from switching to `master` when both branches exist.
 
 ```bash
-zipper .               # ~/Downloads/<current-folder>.zip
-zipper ~/proj/app      # ~/Downloads/app.zip
-zipper . -o ~/Desktop  # ~/Desktop/<current-folder>.zip
+bash "linux/gitpush (updated)/gitpush.sh" --help
+bash "linux/gitpush (updated)/gitpush.sh" "Update README" main --main
 ```
 
-## Installation
+An empty message (`""`) amends the previous commit and pushes with `--force-with-lease`. The `--pull` option pulls before committing. The separate `pull` command resets the checkout to the remote branch and removes untracked files and directories after confirmation. For setup as a reusable shell command, see the [Linux installation guide](linux/gitpush%20%28updated%29/README.md).
 
-Platform-specific installation instructions are included inside each script's folder. See the folders for details and simple install commands (e.g., making scripts executable or symlinking the Linux script into `/usr/local/bin`).
+On Windows, run the helper in Git Bash. It commits on the checked-out branch, so pass that branch's name as the second argument.
+
+```bash
+bash windows/gitpush.sh "Update README" "$(git branch --show-current)"
+```
+
+### Open NotesVault
+
+Serve the app locally with Python 3, then open [NotesVault on localhost](http://localhost:8000) and choose **Select Vault Folder**. If the browser lacks folder access, NotesVault offers browser storage.
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory NotesVault
+```
+
+### Archive a project with Zipper
+
+Install the CLI from this checkout and archive the `NotesVault` folder. This creates `~/Downloads/NotesVault.zip`.
+
+```bash
+cargo install --path ./zipper
+zipper NotesVault
+```
+
+Use `-o` to choose a different output directory or ZIP filename. See the [Zipper usage guide](zipper/USAGE.md) for more examples.
 
 ## License
 
-No license — free to use for anyone.
+These tools are free to use. This repository does not include a formal license.

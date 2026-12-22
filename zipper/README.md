@@ -7,7 +7,7 @@
 ## Features
 
 - **`.gitignore` & Git Exclusion Respect**: Automatically adheres to `.gitignore` and `.git/info/exclude` rules using `ignore::WalkBuilder`, while skipping internal `.git` directories and preserving dotfiles (e.g., `.github`, `.gitignore`).
-- **Secret Leak Prevention**: Automatically drops `.env*` files by default (e.g., `.env`, `.env.local`, `.env.production`). Explicitly include them via `--include-secrets`.
+- **Secret Leak Prevention**: Excludes `.env*` files and directories by default, except for the exact template filename `.env.example`. Explicitly include them via `--include-secrets`.
 - **Directory & Single File Support**: Compress an entire directory or archive a single file with safe checks.
 - **Tilde Expansion**: Automatically expands `~` and `~/...` to the user's home directory across both input and output paths.
 - **Smart Destination Routing**: Output to a specific `.zip` file or a destination folder (with automatic missing parent directory creation).
@@ -20,6 +20,14 @@
 - **Zip64 Support**: Archive files and directories exceeding 4GB with `-l` / `--large`.
 
 ---
+
+## File selection and output safety
+
+Directory compression applies nested `.gitignore` rules even in downloaded projects without Git metadata. Inside a checkout, parent rules and `.git/info/exclude` apply. Standalone folders use rules within the selected tree. Global Git excludes and `.ignore` are disabled. Zipper prunes `.git` at every depth. Explicitly selected files bypass Git ignore rules.
+
+Zipper resolves the input path and skips symlinks encountered during traversal. It preserves Unix file permissions and literal backslashes in ordinary Linux filenames. Some extraction tools interpret backslashes as directory separators. Unsafe paths or names that cannot be represented in UTF-8 stop the operation.
+
+Zipper writes a temporary archive beside the destination and replaces the previous archive only after success. It rejects output file symlinks and aliases of the selected input file.
 
 ## Installation
 
@@ -71,7 +79,7 @@ zipper [OPTIONS] [INPUT]
 | :--- | :--- | :--- |
 | `--output <PATH>` | `-o` | Optional output zip file path or destination directory. |
 | `--large` | `-l` | Enable Zip64 extensions for 4GB+ files and large archives. |
-| `--include-secrets` | | Include secret files matching `.env*` wildcard (dropped by default). |
+| `--include-secrets` | | Allow `.env*` files and directories subject to Git exclusions. |
 | `--help` | `-h` | Print help information. |
 | `--version` | `-V` | Print version information. |
 
@@ -122,7 +130,7 @@ zipper /path/to/my-project -o /tmp/archives/custom_name.zip
 ```
 
 ### 4. Secret Files Handling (`.env*`)
-By default, Zipper drops all files matching `.env*` patterns. To explicitly include secret files:
+Zipper excludes `.env*` files and folders by default except for the exact file `.env.example`. Git exclusions still apply with `--include-secrets`. To explicitly include secret files:
 
 ```bash
 zipper . --include-secrets

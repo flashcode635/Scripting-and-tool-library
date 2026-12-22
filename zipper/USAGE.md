@@ -23,7 +23,7 @@ zipper [OPTIONS] [INPUT]
   Enables Zip64 mode to support archives or individual files larger than 4GB.
 
 - `--include-secrets`:
-  Includes files matching the `.env*` wildcard pattern (dropped by default for security).
+  Allows `.env*` files and directories subject to Git exclusions. Only the exact file `.env.example` is allowed by default.
 
 - `-h, --help`:
   Displays help information.

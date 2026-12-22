@@ -1,6 +1,6 @@
 [package]
 name = "zipper"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 [dependencies]
@@ -8,8 +8,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ignore = "0.4"
 zip = "2"
-
-[dev-dependencies]
+same-file = "1"
 tempfile = "3"
 
 [profile.release]

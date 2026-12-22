@@ -38,7 +38,7 @@ For standard repository scales (~500 files) as well as larger codebases, the pri
 
 3. **Secret Files Protection (`.env*`)**
    - **Risk:** Framework environment variants (`.env.local`, `.env.test`, `.env.production`) are frequently omitted from `.gitignore`.
-   - **Solution:** Pure-Rust pattern match drops all files matching `.env*` wildcard globally, unless overridden by `--include-secrets`. When archiving a single secret file directly, Zipper safely rejects unless `--include-secrets` is provided.
+   - **Solution:** The walker prunes `.env*` directories and skips matching files except `.env.example`. The flag `--include-secrets` relaxes this filter while Git rules still apply. When archiving a single secret file directly, Zipper safely rejects unless `--include-secrets` is provided.
 
 4. **Internal `.git` Directory Exclusion & Dotfile Preservation**
    - **Risk:** Excluding all hidden files drops necessary repo configuration files (like `.github`, `.gitignore`, `.eslintrc`), while including everything includes the bulky internal `.git` database.
@@ -46,7 +46,7 @@ For standard repository scales (~500 files) as well as larger codebases, the pri
 
 5. **Self-Archive Avoidance**
    - **Risk:** When creating the output archive inside the directory being zipped (e.g., `zipper . -o ./output.zip`), the output file could recursively be read while being written.
-   - **Solution:** Canonicalizes output path and compares each entry's canonical path against the destination archive path, skipping it automatically.
+   - **Solution:** Skips both the destination and its temporary file during traversal. Direct input/output aliases and output file symlinks are rejected.
 
 ---
 
@@ -69,7 +69,7 @@ For standard repository scales (~500 files) as well as larger codebases, the pri
      - **Omitted:** Resolves to `~/Downloads/` + inferred filename.
      - **Directory provided (e.g. `~/Downloads` or trailing `/`):** Combines destination directory with inferred filename (`~/Downloads/myfolder.zip`) and creates directory if missing.
      - **File path provided:** Resolves directly to the target zip path and creates missing parent directories.
-   - **Impact:** Writes data stream directly to the final intended destination during compression, bypassing post-compression move steps.
+   - **Impact:** Writes a temporary file beside the destination, flushes and syncs it, then atomically replaces the destination after success.
 
 5. **Zip64 Support for Large Archives**
    - **Mechanism:** Configures `SimpleFileOptions::large_file(large)` when `-l` / `--large` is specified.

@@ -10,7 +10,11 @@ use zip::{CompressionMethod, ZipWriter};
 
 /// Zipper CLI: Fast, memory-safe repository zipping respecting .gitignore
 #[derive(Parser, Debug)]
-#[command(name = "zipper", version, about = "Zip files and directories like a pro while respecting .gitignore")]
+#[command(
+    name = "zipper",
+    version,
+    about = "Zip files and directories like a pro while respecting .gitignore"
+)]
 struct Cli {
     /// Target input directory or file ("." = current directory)
     #[arg(default_value = ".")]
@@ -24,7 +28,7 @@ struct Cli {
     #[arg(short, long)]
     large: bool,
 
-    /// Include secret files matching `.env*` wildcard (dropped by default)
+    /// Allow .env* files and folders subject to Git rules (.env.example files allowed by default)
     #[arg(long, default_value_t = false)]
     include_secrets: bool,
 }
@@ -33,7 +37,11 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let (input_path, output_path) = resolve_paths(&cli.input, cli.output.as_deref())?;
 
-    println!("📦 Compressing: {} -> {}", input_path.display(), output_path.display());
+    println!(
+        "📦 Compressing: {} -> {}",
+        input_path.display(),
+        output_path.display()
+    );
 
     create_zip(&input_path, &output_path, cli.large, cli.include_secrets)?;
 
@@ -81,23 +89,37 @@ fn resolve_paths(input_raw: &Path, output_raw: Option<&Path>) -> Result<(PathBuf
             let downloads = std::env::home_dir()
                 .context("Could not find the home directory for the default output. Specify -o.")?
                 .join("Downloads");
-            std::fs::create_dir_all(&downloads)
-                .with_context(|| format!("Failed to create destination directory: {}", downloads.display()))?;
+            std::fs::create_dir_all(&downloads).with_context(|| {
+                format!(
+                    "Failed to create destination directory: {}",
+                    downloads.display()
+                )
+            })?;
             downloads.join(inferred_name)
         }
         Some(out) => {
             let expanded_out = expand_tilde(out);
             if expanded_out.is_dir() {
                 expanded_out.join(inferred_name)
-            } else if expanded_out.to_string_lossy().ends_with('/') || expanded_out.to_string_lossy().ends_with('\\') {
-                std::fs::create_dir_all(&expanded_out)
-                    .with_context(|| format!("Failed to create destination directory: {}", expanded_out.display()))?;
+            } else if expanded_out.to_string_lossy().ends_with('/')
+                || expanded_out.to_string_lossy().ends_with('\\')
+            {
+                std::fs::create_dir_all(&expanded_out).with_context(|| {
+                    format!(
+                        "Failed to create destination directory: {}",
+                        expanded_out.display()
+                    )
+                })?;
                 expanded_out.join(inferred_name)
             } else {
                 if let Some(parent) = expanded_out.parent() {
                     if !parent.as_os_str().is_empty() && !parent.exists() {
-                        std::fs::create_dir_all(parent)
-                            .with_context(|| format!("Failed to create parent directory for output: {}", parent.display()))?;
+                        std::fs::create_dir_all(parent).with_context(|| {
+                            format!(
+                                "Failed to create parent directory for output: {}",
+                                parent.display()
+                            )
+                        })?;
                     }
                 }
                 expanded_out
@@ -109,123 +131,126 @@ fn resolve_paths(input_raw: &Path, output_raw: Option<&Path>) -> Result<(PathBuf
 }
 
 fn is_secret_file(filename: &str) -> bool {
-    filename.starts_with(".env")
+    filename.starts_with(".env") && filename != ".env.example"
+}
+
+fn excluded(path: &Path, directory: bool, include_secrets: bool) -> bool {
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    let name = name.to_string_lossy();
+    name == ".git"
+        || (!include_secrets && (is_secret_file(&name) || (directory && name == ".env.example")))
+}
+
+fn archive_name(path: &Path) -> Result<String> {
+    let name = path
+        .to_str()
+        .context("Cannot store a non-UTF-8 path losslessly")?;
+    #[cfg(windows)]
+    let name = &name.replace('\\', "/");
+    // Some extractors interpret a literal Unix backslash as a separator.
+    if name.starts_with('\\') || name.split(['/', '\\']).any(|part| part == "..") {
+        bail!("Unsafe archive path: {name}");
+    }
+    Ok(name.to_owned())
+}
+
+fn file_options(options: SimpleFileOptions, file: &File) -> Result<SimpleFileOptions> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = file.metadata()?.permissions().mode();
+        Ok(options.unix_permissions(mode & 0o777))
+    }
+    #[cfg(not(unix))]
+    Ok(options)
 }
 
 fn create_zip(input: &Path, output: &Path, large: bool, include_secrets: bool) -> Result<()> {
-    let file = File::create(output)
-        .with_context(|| format!("Failed to create output zip file: {}", output.display()))?;
+    if excluded(input, input.is_dir(), include_secrets) {
+        bail!("Excluded input: {}", input.display());
+    }
+    if output.is_symlink() {
+        bail!("Refusing to replace a symbolic link: {}", output.display());
+    }
+    if output.try_exists()? && (!output.is_file() || same_file::is_same_file(input, output)?) {
+        bail!("Destination must be a regular file distinct from the input");
+    }
 
-    // Part 1, Item 4: Wrap output in BufWriter with 1MB capacity
-    let buf_writer = BufWriter::with_capacity(1024 * 1024, file);
-    let mut zip = ZipWriter::new(buf_writer);
-
-    // Part 1, Item 2: Deflate Level 1 (Fast)
+    // Resolve the destination before walking, including symlinks in its parent.
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .canonicalize()?;
+    let destination = parent.join(output.file_name().context("Missing output filename")?);
+    let mut temporary = tempfile::NamedTempFile::new_in(&parent)?;
+    let temporary_path = temporary.path().to_owned();
+    let writer = BufWriter::with_capacity(1024 * 1024, temporary.as_file_mut());
+    let mut zip = ZipWriter::new(writer);
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .compression_level(Some(1))
         .large_file(large);
-
-    // Re-usable buffer for copying file chunks without heap re-allocations
-    // Part 1, Item 3: Pre-allocate a single heap buffer
     let mut buffer = vec![0u8; 64 * 1024];
 
     if input.is_file() {
-        let file_name = input
-            .file_name()
-            .context("Invalid input filename")?
-            .to_string_lossy()
-            .into_owned();
-
-        if !include_secrets && is_secret_file(&file_name) {
-            bail!("Input file is a secret file ({}) and --include-secrets was not specified.", file_name);
-        }
-
-        zip.start_file(file_name, options)?;
-        let mut f = File::open(input)?;
-        copy_with_buffer(&mut f, &mut zip, &mut buffer)?;
+        let mut file = File::open(input)?;
+        let name = archive_name(Path::new(input.file_name().context("Invalid filename")?))?;
+        zip.start_file(name, file_options(options, &file)?)?;
+        copy_with_buffer(&mut file, &mut zip, &mut buffer)?;
     } else if input.is_dir() {
-        let output_canonical = output.canonicalize().ok();
-
-        // Part 1 Item 1 & Part 2 Item 1, 2, 4:
-        // Use ignore WalkBuilder with follow_links(false)
+        // Standalone exports should use their own rules without inheriting unrelated parents.
+        let in_repo = input.ancestors().any(|dir| dir.join(".git").exists());
         let walker = WalkBuilder::new(input)
-            .follow_links(false) // Symlink recursion prevention
-            .hidden(false)       // Allow dotfiles like .gitignore, .github, etc.
-            .git_ignore(true)    // Parse .gitignore recursively
-            .git_exclude(true)   // Respect .git/info/exclude
-            .git_global(false)   // Do not let global user gitignore affect repository-level tests
+            .follow_links(false)
+            .hidden(false)
+            .ignore(false)
+            .parents(in_repo)
+            .require_git(in_repo)
+            .git_ignore(true)
+            .git_exclude(true)
+            .git_global(false)
+            .filter_entry(move |entry| {
+                let directory = entry.file_type().is_some_and(|kind| kind.is_dir());
+                !excluded(entry.path(), directory, include_secrets)
+            })
             .build();
 
-        for result in walker {
-            let entry = match result {
-                Ok(e) => e,
-                Err(err) => {
-                    eprintln!("⚠️ Warning skipping entry: {}", err);
-                    continue;
-                }
-            };
-
+        for entry in walker {
+            let entry = entry?;
             let path = entry.path();
-
-            // Skip root directory entry itself
-            if path == input {
+            if path == input || path == destination || path == temporary_path {
                 continue;
             }
-
-            // Do not zip the output archive itself if created inside target directory
-            if let Some(ref out_canon) = output_canonical {
-                if path.canonicalize().ok().as_ref() == Some(out_canon) {
-                    continue;
-                }
-            }
-
-            let relative_path = match path.strip_prefix(input) {
-                Ok(p) => p,
-                Err(_) => continue,
+            let Some(kind) = entry.file_type() else {
+                continue;
             };
-
-            let name_in_zip = relative_path.to_string_lossy().replace('\\', "/");
-            if name_in_zip.is_empty() {
-                continue;
-            }
-
-            // Part 2 Item 4: Skip .git internal directory
-            if relative_path.starts_with(".git") {
-                continue;
-            }
-
-            // Part 2 Item 3: Non-Standard Secret Files (.env*)
-            if !include_secrets {
-                if let Some(file_name) = path.file_name().and_then(|s| s.to_str()) {
-                    if is_secret_file(file_name) {
-                        continue;
-                    }
-                }
-            }
-
-            let file_type = match entry.file_type() {
-                Some(ft) => ft,
-                None => continue,
-            };
-
-            if file_type.is_dir() {
-                zip.add_directory(name_in_zip, options)?;
-            } else if file_type.is_file() {
-                zip.start_file(name_in_zip, options)?;
-                let mut f = File::open(path)?;
-                copy_with_buffer(&mut f, &mut zip, &mut buffer)?;
+            if kind.is_dir() {
+                zip.add_directory(archive_name(path.strip_prefix(input)?)?, options)?;
+            } else if kind.is_file() {
+                let mut file = File::open(path)?;
+                let name = archive_name(path.strip_prefix(input)?)?;
+                zip.start_file(name, file_options(options, &file)?)?;
+                copy_with_buffer(&mut file, &mut zip, &mut buffer)?;
             }
         }
     } else {
-        bail!("Input path is neither a regular file nor a directory: {}", input.display());
+        bail!("Input must be a regular file or directory");
     }
 
-    zip.finish()?;
+    zip.finish()?.flush()?;
+    temporary.as_file().sync_all()?;
+    temporary.persist(destination)?;
     Ok(())
 }
 
-fn copy_with_buffer<R: Read, W: Write>(reader: &mut R, writer: &mut W, buffer: &mut [u8]) -> Result<()> {
+fn copy_with_buffer<R: Read, W: Write>(
+    reader: &mut R,
+    writer: &mut W,
+    buffer: &mut [u8],
+) -> Result<()> {
     loop {
         let bytes_read = reader.read(buffer)?;
         if bytes_read == 0 {

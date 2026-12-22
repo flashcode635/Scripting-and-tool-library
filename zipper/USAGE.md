@@ -13,9 +13,9 @@ zipper [OPTIONS] [INPUT]
 
 ### Flags & Options
 
-- `-o <OUTPUT>` (Optional):
+- `-o [OUTPUT]` (Optional):
   Output file path or destination directory.
-  - If omitted: Auto-names archive as `<target_name>.zip` in `~/Downloads/`.
+  - If omitted or given without a path: Auto-names archive as `<target_name>.zip` in `~/Downloads/`.
   - If a directory is provided (e.g. `-o ~/Downloads` or ending with `/`): Saves `<target_name>.zip` into that destination directory (creates directory if missing).
   - If a file path is provided (e.g. `-o /tmp/custom.zip`): Saves archive directly to that path (creates parent directories if missing).
 

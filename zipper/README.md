@@ -77,7 +77,7 @@ zipper [OPTIONS] [INPUT]
 
 | Flag / Option | Short | Description |
 | :--- | :--- | :--- |
-| | `-o <PATH>` | Output ZIP file or destination directory. Defaults to `~/Downloads/`. |
+| | `-o [PATH]` | Output ZIP file or destination directory. Defaults to `~/Downloads/`. |
 | `--large` | `-l` | Enable Zip64 extensions for 4GB+ files and large archives. |
 | `--include-secrets` | | Allow `.env*` files and directories subject to Git exclusions. |
 | `--help` | `-h` | Print help information. |

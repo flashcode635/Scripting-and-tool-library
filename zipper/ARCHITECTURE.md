@@ -66,7 +66,7 @@ For standard repository scales (~500 files) as well as larger codebases, the pri
 
 4. **Dynamic Output Routing & Missing Parent Creation**
    - **Mechanism:** Optional `-o` parameter.
-     - **Omitted:** Resolves to `~/Downloads/` + inferred filename.
+     - **Omitted or given without a path:** Resolves to `~/Downloads/` + inferred filename.
      - **Directory provided (e.g. `~/Downloads` or trailing `/`):** Combines destination directory with inferred filename (`~/Downloads/myfolder.zip`) and creates directory if missing.
      - **File path provided:** Resolves directly to the target zip path and creates missing parent directories.
    - **Impact:** Writes a temporary file beside the destination, flushes and syncs it, then atomically replaces the destination after success.

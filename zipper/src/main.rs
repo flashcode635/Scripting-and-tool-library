@@ -21,8 +21,8 @@ struct Cli {
     input: PathBuf,
 
     /// Output zip path or destination directory (default: ~/Downloads)
-    #[arg(short)]
-    output: Option<PathBuf>,
+    #[arg(short, num_args = 0..=1)]
+    output: Option<Option<PathBuf>>,
 
     /// Enable zip64 for 4GB+ files
     #[arg(short, long)]
@@ -35,7 +35,10 @@ struct Cli {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let (input_path, output_path) = resolve_paths(&cli.input, cli.output.as_deref())?;
+    let (input_path, output_path) = resolve_paths(
+        &cli.input,
+        cli.output.as_ref().and_then(|path| path.as_deref()),
+    )?;
 
     println!(
         "📦 Compressing: {} -> {}",
@@ -278,7 +281,12 @@ mod tests {
     #[test]
     fn output_uses_only_short_flag() {
         let cli = Cli::try_parse_from(["zipper", "-o", "custom.zip"]).unwrap();
-        assert_eq!(cli.output, Some(PathBuf::from("custom.zip")));
+        assert_eq!(cli.output, Some(Some(PathBuf::from("custom.zip"))));
+        assert_eq!(
+            Cli::try_parse_from(["zipper", ".", "-o"]).unwrap().output,
+            Some(None)
+        );
+        assert_eq!(Cli::try_parse_from(["zipper", "."]).unwrap().output, None);
         assert!(Cli::try_parse_from(["zipper", "--output", "custom.zip"]).is_err());
     }
 

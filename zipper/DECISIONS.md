@@ -54,8 +54,8 @@ This document serves as an immutable decision log (agent memory/cache) recording
 
 ### Decision 7: Smart Auto-Naming & Dynamic Output Routing
 - **Timestamp:** 2026-03-30T08:40:00Z
-- **Decision:** Made the `-o` / `--output` CLI argument optional.
-  - If output argument is omitted: Infers `<target_directory_name>.zip` and creates it in `std::env::current_dir()`.
+- **Decision:** Made the `-o` CLI argument optional.
+  - If output argument is omitted: Infers `<target_directory_name>.zip` and creates it in `~/Downloads/`.
   - If output argument is a directory: Merges target directory name with destination path (e.g. `~/Downloads/myfolder.zip`).
 - **Context:** Previously, users were required to specify both target directory and output path explicitly.
 - **Reasoning:** Reduces CLI command friction, eliminates manual typing of output filenames, and streams compressed data directly to the intended destination directory without post-compression move steps.

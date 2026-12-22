@@ -21,7 +21,7 @@ struct Cli {
     input: PathBuf,
 
     /// Output zip path or destination directory (default: ~/Downloads)
-    #[arg(short, long)]
+    #[arg(short)]
     output: Option<PathBuf>,
 
     /// Enable zip64 for 4GB+ files
@@ -276,6 +276,13 @@ mod tests {
     }
 
     #[test]
+    fn output_uses_only_short_flag() {
+        let cli = Cli::try_parse_from(["zipper", "-o", "custom.zip"]).unwrap();
+        assert_eq!(cli.output, Some(PathBuf::from("custom.zip")));
+        assert!(Cli::try_parse_from(["zipper", "--output", "custom.zip"]).is_err());
+    }
+
+    #[test]
     fn test_resolve_paths_auto_naming() {
         let temp_dir = TempDir::new().unwrap();
         let sample_dir = temp_dir.path().join("myproject");
@@ -283,7 +290,12 @@ mod tests {
 
         let (input, output) = resolve_paths(&sample_dir, None).unwrap();
         assert_eq!(input, sample_dir.canonicalize().unwrap());
-        assert!(output.ends_with("myproject.zip"));
+        assert_eq!(
+            output,
+            std::env::home_dir()
+                .unwrap()
+                .join("Downloads/myproject.zip")
+        );
     }
 
     #[test]

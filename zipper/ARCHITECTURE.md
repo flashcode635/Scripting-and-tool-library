@@ -65,7 +65,7 @@ For standard repository scales (~500 files) as well as larger codebases, the pri
    - **Impact:** Converts `/projects/myfolder` to `myfolder.zip` automatically without requiring manual output naming.
 
 4. **Dynamic Output Routing & Missing Parent Creation**
-   - **Mechanism:** Optional `-o` / `--output` parameter.
+   - **Mechanism:** Optional `-o` parameter.
      - **Omitted:** Resolves to `~/Downloads/` + inferred filename.
      - **Directory provided (e.g. `~/Downloads` or trailing `/`):** Combines destination directory with inferred filename (`~/Downloads/myfolder.zip`) and creates directory if missing.
      - **File path provided:** Resolves directly to the target zip path and creates missing parent directories.
